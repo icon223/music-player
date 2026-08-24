@@ -1,0 +1,50 @@
+name: mobile_music_dj
+description: A mobile music player with AI DJ functionality for Android and iOS.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+
+  # Audio Engine
+  just_audio: ^0.9.36
+  audio_service: ^0.18.12
+  audio_session: ^0.1.18
+
+  # Local File Scanner
+  permission_handler: ^11.3.0
+  on_audio_query: ^2.9.0
+
+  # Offline TTS (DJ Voice)
+  flutter_tts: ^4.0.2
+
+  # State Management
+  provider: ^6.1.2
+
+  # Metadata Extraction
+  id3: ^1.0.0
+
+  # Path & File Utilities
+  path_provider: ^2.1.2
+  path: ^1.9.0
+
+  # HTTP Client (for Voicebox API)
+  http: ^1.2.0
+
+  # UI
+  marquee: ^2.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
