@@ -1,75 +1,103 @@
+# 🎵 Offline Mobile Music Player with AI DJ & Real-Time Mixer
 
+A high-performance, fully offline mobile music player for Android and iOS with a sleek dark UI, a dual-deck audio engine for DJ-style crossfading, and an offline AI DJ that delivers live voiceovers between tracks — no internet connection required.
+
+[![Flutter](https://img.shields.io/badge/Flutter-3.0%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-informational)](#)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
 
-## 📸 Interface & Concepts
+## 📸 Preview
 
-| Dark Theme UI Layout | DJ Crossfading Hardware Logic |
+> Screenshots coming soon — add real captures to `/assets/screenshots` and reference them here, e.g.:
+> `![Dark theme UI](assets/screenshots/ui-dark-theme.png)`
+
+| Dark Theme UI | Dual-Deck Crossfade |
 | :---: | :---: |
-| <Image src="image_agent_tag_7132531590506772186" alt="Spotify UI mobile dark theme interface mockup" caption="Spotify-Inspired Interface" /> | <Image src="image_agent_tag_7132531590506771115" alt="Hardware DJ crossfader console" caption="Dual-Deck Crossfade Controller" /> |
+| *screenshot placeholder* | *screenshot placeholder* |
 
 ---
 
 ## 🌟 Key Features
 
-* **📱 Spotify-Inspired Dark UI:** Minimalist, sleek design featuring a pure black palette (`#121212`), Spotify Green accents (`#1DB954`), dynamic album art, and persistent bottom playback controls.
-* **📁 Local Media Scanner:** Automatically scans, parses, and indexes local device storage (`.mp3`, `.m4a`, `.flac`) for track metadata, duration, artists, and embedded artwork.
-* **🎛️ Seamless Dual-Deck DJ Crossfading:** Uses two parallel audio players (`Deck A` and `Deck B`) to execute automated volume interpolation, beat-matched fades, and gapless transitions.
-* **🎙️ Offline Voice AI DJ:** An integrated Text-to-Speech (TTS) engine that announces upcoming tracks and artist transitions over dynamic audio-ducking channels—100% offline.
-* **🔊 Custom EQ & FX Controls:** Native 3-band/5-band Equalizer controls for manual tuning of bass, mid, and treble frequencies.
+- **📱 Sleek Dark UI** — minimalist design with a pure black palette (`#121212`), green accent (`#1DB954`), dynamic album art, and persistent bottom playback controls.
+- **📁 Local Media Scanner** — automatically scans and indexes local storage (`.mp3`, `.m4a`, `.flac`) for metadata, duration, artist info, and embedded artwork.
+- **🎛️ Dual-Deck Crossfading** — two parallel audio players (Deck A / Deck B) handle automated volume interpolation, beat-matched fades, and gapless transitions.
+- **🎙️ Offline AI DJ Voice** — an on-device text-to-speech engine announces upcoming tracks and artist transitions over ducked audio channels, fully offline.
+- **🔊 Custom EQ & FX** — native 3-band/5-band equalizer for manual bass, mid, and treble tuning.
 
 ---
 
-## 🏗️ Architecture & Flow
-
-<Image src="image_agent_tag_7132531590506773257" alt="Application Architecture Diagram showing storage, processing, and UI flow" caption="Mobile App Architectural Data Flow" />
+## 🏗️ Architecture
 
 ```text
 [ Local Storage / Media Scan ]
               │
-              ├───► [ Deck A (AudioPlayer 1) ] ───┐
-              │                                   ├───► [ Master Equalizer & FX ] ──► [ Output ]
-              └───► [ Deck B (AudioPlayer 2) ] ───┤
-                                                  │
-[ Offline TTS Engine (Voice DJ) ] ── (Audio Ducking) ┘
+              ├──► [ Deck A (AudioPlayer 1) ] ──┐
+              │                                 ├──► [ Master EQ & FX ] ──► [ Output ]
+              └──► [ Deck B (AudioPlayer 2) ] ──┘
+                                                 │
+[ Offline TTS Engine (Voice DJ) ] ── (audio ducking) ┘
+```
 
-🛠️ Tech Stack
+---
+
+## 🛠️ Tech Stack
+
 | Layer | Technology | Purpose |
 |---|---|---|
-| Framework | Flutter (Dart) | Cross-platform mobile application development |
-| Audio Engine | just_audio & just_audio_background | Dual-deck background playback & lock-screen controls |
-| Media Queries | on_audio_query | Efficient local media indexing & artwork extraction |
-| Permissions | permission_handler | Cross-platform storage and media permissions management |
-| Voice Engine | flutter_tts | Offline voice commentary generation |
-🚀 Getting Started
-Prerequisites
- * Flutter SDK (>=3.0.0)
- * Android Studio or Xcode setup for mobile development.
- * Android device (Android 8.0+) or iOS physical/simulator device.
-Installation
- * Clone the repository:
-   git clone [https://github.com/your-username/offline-spotify-ai-dj.git](https://github.com/your-username/offline-spotify-ai-dj.git)
+| Framework | Flutter (Dart) | Cross-platform mobile app development |
+| Audio Engine | `just_audio` / `just_audio_background` | Dual-deck background playback & lock-screen controls |
+| Media Indexing | `on_audio_query` | Local media scanning & artwork extraction |
+| Permissions | `permission_handler` | Cross-platform storage/media permissions |
+| Voice Engine | `flutter_tts` | Offline voice commentary generation |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+- Flutter SDK ≥ 3.0.0
+- Android Studio or Xcode
+- Android 8.0+ device/emulator, or an iOS device/simulator
+
+### Installation
+
+```bash
+git clone https://github.com/your-username/offline-spotify-ai-dj.git
 cd offline-spotify-ai-dj
+flutter pub get
+```
 
- * Install dependencies:
-   flutter pub get
+### Permissions
 
- * Configure Permissions:
-   * Android: Ensure READ_MEDIA_AUDIO and READ_EXTERNAL_STORAGE permissions are set in android/app/src/main/AndroidManifest.xml.
-   * iOS: Include NSAppleMusicUsageDescription in ios/Runner/Info.plist.
- * Run the App:
-   flutter run
+- **Android** — add `READ_MEDIA_AUDIO` and `READ_EXTERNAL_STORAGE` to `android/app/src/main/AndroidManifest.xml`.
+- **iOS** — add `NSAppleMusicUsageDescription` to `ios/Runner/Info.plist`.
 
-🕹️ Configuration & Features Breakdown
-1. Dual-Deck Crossfade Engine
-The application initializes two separate player instances to eliminate latency when pre-loading the next track:
- * At 6 seconds before track end, the inactive deck pre-loads the next song at 0.0 volume.
- * Over 4 seconds, an automated timer interpolates volume on Deck A (1.0 -> 0.0) while fading in Deck B (0.0 -> 1.0).
-2. Offline AI DJ Voice Interruption
+### Run
+
+```bash
+flutter run
+```
+
+---
+
+## 🕹️ How It Works
+
+### Dual-Deck Crossfade Engine
+Two player instances eliminate latency when pre-loading the next track:
+1. 6 seconds before the current track ends, the inactive deck pre-loads the next song at `0.0` volume.
+2. Over the next 4 seconds, a timer interpolates volume — Deck A fades `1.0 → 0.0` while Deck B fades `0.0 → 1.0`.
+
+### Offline AI DJ Voice Interruption
 When DJ Mode is enabled:
- * The active playing track automatically ducks to 20% volume during transitions.
- * The device's local TTS engine triggers dynamic intro commentary (e.g., "Up next, switching it up with [Artist Name]...").
- * Upon snippet conclusion, the next track crossfades smoothly up to full volume.
-📄 License
-This project is licensed under the MIT License — see the LICENSE file for details.
+1. The active track ducks to 20% volume during transitions.
+2. The on-device TTS engine plays a short intro (e.g. *"Up next, switching it up with [Artist Name]..."*).
+3. Once the snippet finishes, the next track crossfades back up to full volume.
 
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE).
