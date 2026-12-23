@@ -38,6 +38,7 @@ dependencies:
 
   # UI
   marquee: ^2.2.3
+  shared_preferences: ^2.2.3
 
 dev_dependencies:
   flutter_test:

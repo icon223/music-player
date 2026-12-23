@@ -5,6 +5,7 @@ import 'package:audio_service/audio_service.dart';
 
 import '../main.dart';
 import '../models/track.dart';
+import '../services/audio_handler.dart';
 
 class NowPlayingBar extends StatelessWidget {
   const NowPlayingBar({super.key});
@@ -83,8 +84,11 @@ class NowPlayingBar extends StatelessWidget {
           Expanded(
             child: _buildTrackInfo(mediaItem),
           ),
+          _buildPreviousButton(),
+          _buildShuffleButton(context),
           _buildPlayPauseButton(isPlaying),
           _buildSkipButton(),
+          _buildRepeatButton(context),
         ],
       ),
     );
@@ -187,6 +191,46 @@ class NowPlayingBar extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ],
+    );
+  }
+
+  Widget _buildPreviousButton() {
+    return IconButton(
+      icon: const Icon(Icons.skip_previous, size: 28),
+      onPressed: () => audioHandler.skipToPrevious(),
+    );
+  }
+
+  Widget _buildShuffleButton(BuildContext context) {
+    final handler = audioHandler as MusicAudioHandler;
+    return IconButton(
+      icon: Icon(
+        Icons.shuffle,
+        color: handler.shuffleEnabled
+            ? const Color(0xFF1DB954)
+            : Colors.grey,
+      ),
+      onPressed: () => handler.toggleShuffle(),
+    );
+  }
+
+  Widget _buildRepeatButton(BuildContext context) {
+    final handler = audioHandler as MusicAudioHandler;
+    final mode = handler.repeatMode;
+    final icon = mode == RepeatMode.one ? Icons.repeat_one : Icons.repeat;
+    return IconButton(
+      icon: Icon(
+        icon,
+        color: mode == RepeatMode.off ? Colors.grey : const Color(0xFF1DB954),
+      ),
+      onPressed: () {
+        final next = mode == RepeatMode.off
+            ? RepeatMode.all
+            : mode == RepeatMode.all
+                ? RepeatMode.one
+                : RepeatMode.off;
+        handler.setRepeatMode(next);
+      },
     );
   }
 

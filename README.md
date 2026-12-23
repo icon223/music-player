@@ -10,12 +10,7 @@ A high-performance, fully offline mobile music player for Android and iOS with a
 
 ## 📸 Preview
 
-> Screenshots coming soon — add real captures to `/assets/screenshots` and reference them here, e.g.:
-> `![Dark theme UI](assets/screenshots/ui-dark-theme.png)`
-
-| Dark Theme UI | Dual-Deck Crossfade |
-| :---: | :---: |
-| *screenshot placeholder* | *screenshot placeholder* |
+The app uses a dark Material 3 interface with local-library, favorites, playlists, AI DJ, and now-playing views.
 
 ---
 

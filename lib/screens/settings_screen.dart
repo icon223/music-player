@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../main.dart';
 import '../services/tts_service.dart';
 import '../services/voicebox_client.dart';
+import '../utils/equalizer.dart';
+import '../services/audio_handler.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -17,6 +20,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isConnecting = false;
   List<VoiceboxProfile> _profiles = [];
   String? _selectedProfileId;
+  double _crossfadeSeconds = 3;
+  double _duckVolume = 0.3;
 
   @override
   void initState() {
@@ -25,6 +30,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _urlController.text = ttsService.voiceboxClient.baseUrl;
     _selectedProfileId = ttsService.voiceboxProfileId;
     _loadProfiles();
+    _restoreAudioSettings();
+  }
+
+  Future<void> _restoreAudioSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _crossfadeSeconds = prefs.getDouble('crossfade_seconds') ?? 3;
+      _duckVolume = prefs.getDouble('duck_volume') ?? 0.3;
+    });
+    (audioHandler as MusicAudioHandler).setCrossfadeDuration(
+      Duration(milliseconds: (_crossfadeSeconds * 1000).round()),
+    );
+    (audioHandler as MusicAudioHandler).setDuckVolume(_duckVolume);
   }
 
   @override
@@ -99,10 +118,130 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 24),
                 _buildProfileSection(ttsService),
               ],
+              const SizedBox(height: 24),
+              _buildAudioSection(context),
             ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildAudioSection(BuildContext context) {
+    return Consumer<AudioEffectsController>(
+      builder: (context, effects, child) {
+        final presets = <String, EqualizerSettings>{
+          'Flat': EqualizerSettings.flat(),
+          'Rock': EqualizerSettings.rock(),
+          'Pop': EqualizerSettings.pop(),
+          'Jazz': EqualizerSettings.jazz(),
+          'Classical': EqualizerSettings.classical(),
+          'Bass Boost': EqualizerSettings.bassBoost(),
+          'Treble Boost': EqualizerSettings.trebleBoost(),
+        };
+
+        return Card(
+          color: const Color(0xFF1E1E1E),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Audio and Crossfade',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 16),
+                const Text('Equalizer Preset'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: presets.entries.map((entry) {
+                    final selected = entry.value.bands.join(',') ==
+                        effects.equalizer.bands.join(',');
+                    return ChoiceChip(
+                      label: Text(entry.key),
+                      selected: selected,
+                      onSelected: (_) {
+                        effects.setEqualizer(entry.value);
+                        (audioHandler as MusicAudioHandler)
+                            .setEqualizer(entry.value);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Text('Playback speed')),
+                    Text('${effects.playbackSpeed.toStringAsFixed(1)}x'),
+                  ],
+                ),
+                Slider(
+                  value: effects.playbackSpeed,
+                  min: 0.5,
+                  max: 2.0,
+                  divisions: 15,
+                  onChanged: (value) {
+                    effects.setPlaybackSpeed(value);
+                    (audioHandler as MusicAudioHandler)
+                        .setPlaybackSpeed(value);
+                  },
+                ),
+                Row(
+                  children: [
+                    const Expanded(child: Text('Crossfade duration')),
+                    Text('${_crossfadeSeconds.toStringAsFixed(1)} s'),
+                  ],
+                ),
+                Slider(
+                  value: _crossfadeSeconds,
+                  min: 1,
+                  max: 10,
+                  divisions: 18,
+                  onChanged: (value) {
+                    setState(() => _crossfadeSeconds = value);
+                    (audioHandler as MusicAudioHandler)
+                        .setCrossfadeDuration(
+                      Duration(milliseconds: (value * 1000).round()),
+                    );
+                    SharedPreferences.getInstance().then(
+                      (prefs) => prefs.setDouble('crossfade_seconds', value),
+                    );
+                  },
+                ),
+                Row(
+                  children: [
+                    const Expanded(child: Text('DJ duck volume')),
+                    Text('${(_duckVolume * 100).round()}%'),
+                  ],
+                ),
+                Slider(
+                  value: _duckVolume,
+                  min: 0.1,
+                  max: 0.8,
+                  divisions: 14,
+                  onChanged: (value) {
+                    setState(() => _duckVolume = value);
+                    (audioHandler as MusicAudioHandler)
+                        .setDuckVolume(value);
+                    SharedPreferences.getInstance().then(
+                      (prefs) => prefs.setDouble('duck_volume', value),
+                    );
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Loudness enhancer'),
+                  value: effects.loudnessEnhancer,
+                  onChanged: (value) => effects.setLoudnessEnhancer(value),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

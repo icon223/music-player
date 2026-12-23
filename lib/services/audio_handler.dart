@@ -8,6 +8,8 @@ import '../models/track.dart';
 import '../utils/equalizer.dart';
 import 'tts_service.dart';
 
+enum RepeatMode { off, all, one }
+
 class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   late final AudioPlayer _player1;
   late final AudioPlayer _player2;
@@ -17,6 +19,11 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   bool _isCrossfading = false;
   bool _djModeEnabled = false;
   EqualizerSettings _equalizerSettings = EqualizerSettings.flat();
+  RepeatMode _repeatMode = RepeatMode.off;
+  bool _shuffleEnabled = false;
+  final List<Track> _history = [];
+  Duration _crossfadeDuration = const Duration(seconds: 3);
+  double _duckVolume = 0.3;
 
   Timer? _crossfadeTimer;
   Timer? _duckingTimer;
@@ -75,9 +82,21 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
   @override
   Future<void> skipToNext() async {
-    if (_nextTrack != null) {
-      await _startCrossfade(_nextTrack!);
+    if (_queue.isEmpty) return;
+    if (_repeatMode == RepeatMode.one && _currentTrack != null) {
+      await _activePlayer.seek(Duration.zero);
+      await _activePlayer.play();
+      return;
     }
+
+    Track? next = _nextTrack;
+    if (_shuffleEnabled) {
+      final random = Random();
+      next = _queue[random.nextInt(_queue.length)];
+    } else if (next == null && _repeatMode == RepeatMode.all) {
+      next = _queue.first;
+    }
+    if (next != null) await _startCrossfade(next);
   }
 
   @override
@@ -85,11 +104,49 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     final position = _activePlayer.position;
     if (position.inSeconds > 5) {
       await _activePlayer.seek(Duration.zero);
+    } else if (_history.isNotEmpty) {
+      final previous = _history.removeLast();
+      await _startCrossfade(previous);
     }
   }
 
+  void setRepeatMode(RepeatMode mode) {
+    _repeatMode = mode;
+  }
+
+  void toggleShuffle() {
+    _shuffleEnabled = !_shuffleEnabled;
+  }
+
+  bool get shuffleEnabled => _shuffleEnabled;
+  RepeatMode get repeatMode => _repeatMode;
+
+  void setCrossfadeDuration(Duration duration) {
+    _crossfadeDuration = duration;
+  }
+
+  void setDuckVolume(double volume) {
+    _duckVolume = volume.clamp(0.0, 1.0);
+  }
+
+  Future<void> setPlaybackSpeed(double speed) async {
+    await _player1.setSpeed(speed);
+    await _player2.setSpeed(speed);
+  }
+
   Future<void> playTrack(Track track) async {
+    if (_currentTrack != null && _currentTrack!.id != track.id) {
+      _history.add(_currentTrack!);
+    }
     _currentTrack = track;
+    final index = _queue.indexWhere((item) => item.id == track.id);
+    if (index >= 0 && index + 1 < _queue.length) {
+      _nextTrack = _queue[index + 1];
+    } else if (index >= 0 && _repeatMode == RepeatMode.all) {
+      _nextTrack = _queue.first;
+    } else {
+      _nextTrack = null;
+    }
     mediaItem.add(_trackToMediaItem(track));
 
     try {
@@ -127,6 +184,9 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
   Future<void> _startCrossfade(Track nextTrack) async {
     if (_isCrossfading) return;
     _isCrossfading = true;
+    if (_currentTrack != null && _currentTrack!.id != nextTrack.id) {
+      _history.add(_currentTrack!);
+    }
 
     _nextTrack = nextTrack;
     mediaItem.add(_trackToMediaItem(nextTrack));
@@ -138,6 +198,16 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     }
 
     _isPlayer1Active = !_isPlayer1Active;
+    _currentTrack = nextTrack;
+    final index = _queue.indexWhere((item) => item.id == nextTrack.id);
+    if (index >= 0 && index + 1 < _queue.length) {
+      _nextTrack = _queue[index + 1];
+    } else if (index >= 0 && _repeatMode == RepeatMode.all) {
+      _nextTrack = _queue.first;
+    } else {
+      _nextTrack = null;
+    }
+    _updatePlaybackState();
     _isCrossfading = false;
   }
 
@@ -163,7 +233,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
     for (int i = 0; i < duckSteps; i++) {
       currentVolume -= volumeStep;
-      await _activePlayer.setVolume(max(0.3, currentVolume));
+      await _activePlayer.setVolume(max(_duckVolume, currentVolume));
       await Future.delayed(duckInterval);
     }
 
@@ -176,7 +246,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     await _inactivePlayer.setVolume(0.0);
     await _inactivePlayer.play();
 
-    const fadeInDuration = Duration(seconds: 3);
+    final fadeInDuration = _crossfadeDuration;
     const fadeInInterval = Duration(milliseconds: 50);
     const fadeInSteps = fadeInDuration.inMilliseconds ~/ fadeInInterval.inMilliseconds;
     const fadeInVolumeStep = 1.0 / fadeInSteps;
@@ -200,7 +270,7 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
     await _inactivePlayer.seek(Duration.zero);
     await _inactivePlayer.play();
 
-    const crossfadeDuration = Duration(seconds: 3);
+    final crossfadeDuration = _crossfadeDuration;
     const interval = Duration(milliseconds: 50);
     const steps = crossfadeDuration.inMilliseconds ~/ interval.inMilliseconds;
     const volumeStep = 1.0 / steps;
@@ -259,6 +329,12 @@ class MusicAudioHandler extends BaseAudioHandler with QueueHandler, SeekHandler 
 
     if (duration != null && position != null) {
       final remaining = duration - position;
+      if (remaining.inSeconds <= 5 &&
+          _repeatMode == RepeatMode.one &&
+          !_isCrossfading) {
+        player.seek(Duration.zero);
+        return;
+      }
       if (remaining.inSeconds <= 5 && !_isCrossfading && _nextTrack != null) {
         _startCrossfade(_nextTrack!);
       }

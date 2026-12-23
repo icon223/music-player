@@ -5,11 +5,17 @@ import '../models/track.dart';
 class TrackListItem extends StatelessWidget {
   final Track track;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final ValueChanged<bool>? onFavoriteChanged;
+  final VoidCallback? onMorePressed;
 
   const TrackListItem({
     super.key,
     required this.track,
     required this.onTap,
+    this.isFavorite = false,
+    this.onFavoriteChanged,
+    this.onMorePressed,
   });
 
   @override
@@ -29,7 +35,25 @@ class TrackListItem extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: TextStyle(color: Colors.grey[400], fontSize: 12),
       ),
-      trailing: _buildDuration(),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onFavoriteChanged != null)
+            IconButton(
+              icon: Icon(
+                isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: isFavorite ? const Color(0xFF1DB954) : Colors.grey,
+              ),
+          if (onMorePressed != null)
+              IconButton(
+                icon: const Icon(Icons.more_vert, color: Colors.grey),
+                onPressed: onMorePressed,
+              ),
+              onPressed: () => onFavoriteChanged!(!isFavorite),
+            ),
+          _buildDuration(),
+        ],
+      ),
       onTap: onTap,
     );
   }
