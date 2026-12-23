@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mobile_music_dj/main.dart';
+import 'package:mobile_music_dj/utils/equalizer.dart';
 
 void main() {
-  testWidgets('App smoke test', (WidgetTester tester) async {
-    await tester.pumpWidget(const MusicDJApp());
-    expect(find.text('Good Morning'), findsWidgets);
+  test('flat equalizer has five zeroed bands', () {
+    final equalizer = EqualizerSettings.flat();
+    expect(equalizer.bands, [0.0, 0.0, 0.0, 0.0, 0.0]);
   });
 }

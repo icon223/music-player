@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:just_audio/just_audio.dart';
 
 import 'voicebox_client.dart';
 
@@ -20,11 +22,14 @@ class TTSService extends ChangeNotifier {
   bool _isSpeaking = false;
   String? _voiceboxProfileId;
   String? _voiceboxProfileName;
+  final AudioPlayer _voicePlayer = AudioPlayer();
+  SharedPreferences? _preferences;
 
   TTSService({VoiceboxClient? voiceboxClient})
       : _voiceboxClient = voiceboxClient ?? VoiceboxClient(),
         _flutterTts = FlutterTts() {
     _initFlutterTts();
+    _restoreSettings();
   }
 
   TTSProvider get currentProvider => _currentProvider;
@@ -55,14 +60,34 @@ class TTSService extends ChangeNotifier {
     });
   }
 
+  Future<void> _restoreSettings() async {
+    _preferences = await SharedPreferences.getInstance();
+    final url = _preferences?.getString('voicebox_url');
+    if (url != null && url.isNotEmpty) {
+      _voiceboxClient.baseUrl = url;
+    }
+    _voiceboxProfileId = _preferences?.getString('voicebox_profile_id');
+    _voiceboxProfileName = _preferences?.getString('voicebox_profile_name');
+    final provider = _preferences?.getString('tts_provider');
+    if (provider == 'voicebox') {
+      _currentProvider = TTSProvider.voicebox;
+    }
+    await checkVoiceboxConnection();
+  }
+
   Future<void> setVoiceboxUrl(String url) async {
     _voiceboxClient.baseUrl = url;
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString('voicebox_url', url);
     await checkVoiceboxConnection();
   }
 
   Future<void> setVoiceboxProfile({String? id, String? name}) async {
     _voiceboxProfileId = id;
     _voiceboxProfileName = name;
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString('voicebox_profile_id', id ?? '');
+    await _preferences!.setString('voicebox_profile_name', name ?? '');
     notifyListeners();
   }
 
@@ -78,13 +103,23 @@ class TTSService extends ChangeNotifier {
   void useVoicebox() {
     if (_isVoiceboxConnected) {
       _currentProvider = TTSProvider.voicebox;
+      _saveProvider();
       notifyListeners();
     }
   }
 
   void useFlutterTts() {
     _currentProvider = TTSProvider.flutterTts;
+    _saveProvider();
     notifyListeners();
+  }
+
+  Future<void> _saveProvider() async {
+    _preferences ??= await SharedPreferences.getInstance();
+    await _preferences!.setString(
+      'tts_provider',
+      _currentProvider == TTSProvider.voicebox ? 'voicebox' : 'flutter_tts',
+    );
   }
 
   Future<void> speak(String text) async {
@@ -134,18 +169,16 @@ class TTSService extends ChangeNotifier {
     final tempDir = await getTemporaryDirectory();
     final tempFile = File(p.join(tempDir.path, 'voicebox_output.wav'));
     await tempFile.writeAsBytes(bytes);
-
-    try {
-      await _flutterTts.setVolume(0.0);
-      await Future.delayed(const Duration(milliseconds: 100));
-      await _flutterTts.setVolume(1.0);
-    } catch (e) {
-      print('Error playing Voicebox audio: $e');
-    }
+    await _voicePlayer.setFilePath(tempFile.path);
+    await _voicePlayer.setVolume(1.0);
+    await _voicePlayer.play();
+    await _voicePlayer.processingStateStream
+        .firstWhere((state) => state == ProcessingState.completed);
   }
 
   Future<void> stop() async {
     await _flutterTts.stop();
+    await _voicePlayer.stop();
     _isSpeaking = false;
     _speakingCompleter?.complete();
     _speakingCompleter = null;
@@ -174,9 +207,10 @@ class TTSService extends ChangeNotifier {
   }
 
   @override
-  Future<void> dispose() async {
-    await _flutterTts.stop();
-    await _voiceboxClient.dispose();
+  void dispose() {
+    _flutterTts.stop();
+    _voicePlayer.dispose();
+    _voiceboxClient.dispose();
     super.dispose();
   }
 }
